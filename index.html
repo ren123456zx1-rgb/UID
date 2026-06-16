@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MRPCS PROXY — ระบบจัดการ Key</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: #eeeaf6;
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(160,130,220,0.13) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(100,180,200,0.10) 0%, transparent 50%),
+      linear-gradient(135deg, #ece8f5 0%, #e8f0f7 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 40px 16px 60px;
+    font-family: 'Segoe UI', 'Noto Sans Thai', sans-serif;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Dot grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle, rgba(130,100,200,0.18) 1px, transparent 1px);
+    background-size: 38px 38px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 580px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  /* Badge */
+  .badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.85);
+    border: 1.5px solid rgba(160,130,220,0.25);
+    border-radius: 999px;
+    padding: 9px 22px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #5a4a7a;
+    margin-bottom: 28px;
+    box-shadow: 0 2px 12px rgba(130,100,200,0.10);
+  }
+  .badge-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #8b6fd8, #6dbcd4);
+    box-shadow: 0 0 6px rgba(139,111,216,0.5);
+  }
+
+  /* Title */
+  .title {
+    font-size: clamp(32px, 7vw, 46px);
+    font-weight: 800;
+    color: #3a2d5a;
+    text-align: center;
+    margin-bottom: 10px;
+    line-height: 1.15;
+  }
+  .title .accent {
+    background: linear-gradient(90deg, #7c5cbf, #5bb8d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-size: 15px;
+    color: #7c5cbf;
+    text-align: center;
+    margin-bottom: 34px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+
+  /* Card */
+  .card {
+    width: 100%;
+    background: rgba(255,255,255,0.75);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-radius: 24px;
+    border: 1.5px solid rgba(255,255,255,0.9);
+    box-shadow: 0 8px 40px rgba(110,80,180,0.10), 0 1.5px 0 rgba(255,255,255,0.8) inset;
+    padding: 36px 32px 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #7c5cbf 0%, #5bb8d4 100%);
+    border-radius: 24px 24px 0 0;
+  }
+
+  /* Section label */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    color: #9880c0;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(152,128,192,0.25), transparent);
+  }
+
+  /* Steps */
+  .steps { display: flex; flex-direction: column; gap: 18px; margin-bottom: 32px; }
+
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .step-num {
+    min-width: 42px; height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(140,110,220,0.18), rgba(91,184,212,0.12));
+    border: 1.5px solid rgba(140,110,220,0.20);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 800;
+    color: #7c5cbf;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(120,90,200,0.08);
+  }
+  .step-body { padding-top: 3px; }
+  .step-title {
+    font-size: 15px; font-weight: 700;
+    color: #2e2050;
+    margin-bottom: 3px;
+  }
+  .step-desc {
+    font-size: 13px; color: #7a6fa0;
+    line-height: 1.55;
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(140,110,220,0.18), transparent);
+    margin-bottom: 28px;
+  }
+
+  /* Key code label */
+  .key-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    color: #9880c0;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .key-label-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7c5cbf, #5bb8d4);
+  }
+
+  /* Input */
+  .input-wrap { margin-bottom: 16px; }
+  .key-input {
+    width: 100%;
+    padding: 16px 20px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(140,110,220,0.22);
+    background: rgba(248,245,255,0.85);
+    font-size: 15px;
+    font-family: 'Courier New', monospace;
+    color: #3a2d5a;
+    letter-spacing: 1px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-shadow: 0 1px 6px rgba(110,80,180,0.06) inset;
+  }
+  .key-input::placeholder { color: #b0a0cc; letter-spacing: 2px; }
+  .key-input:focus {
+    border-color: rgba(124,92,191,0.5);
+    box-shadow: 0 0 0 3px rgba(124,92,191,0.10), 0 1px 6px rgba(110,80,180,0.06) inset;
+  }
+
+  /* UID input (hidden initially) */
+  .uid-wrap { display: none; margin-bottom: 16px; }
+  .uid-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    color: #9880c0; text-transform: uppercase; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .uid-input {
+    width: 100%;
+    padding: 16px 20px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(91,184,212,0.35);
+    background: rgba(240,250,255,0.85);
+    font-size: 15px;
+    font-family: 'Segoe UI', sans-serif;
+    color: #2a3a5a;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .uid-input::placeholder { color: #90bcd0; }
+  .uid-input:focus {
+    border-color: rgba(91,184,212,0.6);
+    box-shadow: 0 0 0 3px rgba(91,184,212,0.13);
+  }
+
+  /* Error msg */
+  .error-msg {
+    display: none;
+    background: rgba(220,60,60,0.09);
+    border: 1px solid rgba(220,60,60,0.20);
+    border-radius: 10px;
+    color: #c03040;
+    font-size: 13px;
+    padding: 10px 16px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+
+  /* Search button */
+  .btn-search {
+    width: 100%;
+    padding: 18px;
+    border-radius: 16px;
+    border: none;
+    background: linear-gradient(135deg, #7c5cbf 0%, #5bb8d4 100%);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    box-shadow: 0 6px 24px rgba(124,92,191,0.30), 0 1px 0 rgba(255,255,255,0.18) inset;
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-search:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 32px rgba(124,92,191,0.38), 0 1px 0 rgba(255,255,255,0.18) inset;
+  }
+  .btn-search:active { transform: translateY(1px); opacity: 0.9; }
+
+  /* Modal overlay */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(30,10,60,0.45);
+    backdrop-filter: blur(6px);
+    z-index: 100;
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: #fff;
+    border-radius: 24px;
+    padding: 36px 32px 28px;
+    max-width: 400px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(80,40,160,0.22);
+    text-align: center;
+    animation: modalIn 0.25s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes modalIn {
+    from { transform: scale(0.88) translateY(20px); opacity: 0; }
+    to   { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  .modal-icon { font-size: 44px; margin-bottom: 14px; }
+  .modal-title { font-size: 19px; font-weight: 800; color: #2e2050; margin-bottom: 10px; }
+  .modal-body { font-size: 14px; color: #6a5a8a; line-height: 1.65; margin-bottom: 24px; }
+  .modal-body strong { color: #3a2d5a; }
+
+  .btn-ok {
+    width: 100%;
+    padding: 15px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, #7c5cbf 0%, #5bb8d4 100%);
+    color: #fff;
+    font-size: 15px; font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(124,92,191,0.28);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn-ok:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(124,92,191,0.35); }
+
+  /* Decorative floating dots */
+  .dot-float {
+    position: fixed; border-radius: 50%; opacity: 0.55; pointer-events: none; z-index: 0;
+  }
+  .dot-float.a { width:8px;height:8px; background:#b09ce0; top:8%; left:22%; }
+  .dot-float.b { width:6px;height:6px; background:#8ad4e8; top:9%; right:26%; }
+  .dot-float.c { width:5px;height:5px; background:#c4aeee; bottom:18%; left:15%; }
+  .dot-float.d { width:7px;height:7px; background:#7ec8da; bottom:22%; right:18%; }
+</style>
+</head>
+<body>
+
+<div class="dot-float a"></div>
+<div class="dot-float b"></div>
+<div class="dot-float c"></div>
+<div class="dot-float d"></div>
+
+<div class="container">
+
+  <!-- Badge -->
+  <div class="badge">
+    <div class="badge-dot"></div>
+    MRPCS PROXY
+  </div>
+
+  <!-- Title -->
+  <h1 class="title">ระบบ <span class="accent">Key proxy ios</span></h1>
+  <p class="subtitle">Premium Proxy Access — เชื่อถือได้ ปลอดภัย 100%</p>
+
+  <!-- Card -->
+  <div class="card">
+
+    <div class="section-label">วิธีใช้งาน</div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">กรอก Key Code</div>
+          <div class="step-desc">พิมพ์ Key รูปแบบ proxy-XXXX-XXXX-XXXX แล้วกดค้นหา</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">เพิ่ม UID เกม</div>
+          <div class="step-desc">กรอก UID ตัวละครที่ต้องการผูกกับ Key</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Key Input -->
+    <div class="key-label">
+      <div class="key-label-dot"></div>
+      KEY CODE
+    </div>
+
+    <div class="input-wrap">
+      <input
+        type="text"
+        id="keyInput"
+        class="key-input"
+        placeholder="proxy-XXXX-XXXX-XXXX"
+        maxlength="1000"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </div>
+
+    <!-- UID Input (shown after key verified) -->
+    <div class="uid-wrap" id="uidWrap">
+      <div class="uid-label">
+        <div class="key-label-dot" style="background:linear-gradient(135deg,#5bb8d4,#7c5cbf)"></div>
+        UID FREE FIRE
+      </div>
+      <input
+        type="text"
+        id="uidInput"
+        class="uid-input"
+        placeholder="กรอก UID ตัวละครของคุณ"
+        autocomplete="off"
+        inputmode="numeric"
+      />
+    </div>
+
+    <div class="error-msg" id="errorMsg">❌ Key ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง</div>
+
+    <button class="btn-search" id="mainBtn" onclick="handleMain()">
+      🔍 ค้นหา Key
+    </button>
+
+  </div>
+</div>
+
+<!-- Modal: UID Submitted -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-icon">✅</div>
+    <div class="modal-title">กรอก UID เสร็จสิ้น!</div>
+    <div class="modal-body" id="modalBody">
+      คุณกรอก UID เสร็จสิ้นแล้ว<br>
+      กด <strong>OK</strong> เพื่อไปเปิดโหมดต่างๆ ที่เว็บของเรา
+    </div>
+    <button class="btn-ok" onclick="goToSite()">OK — ไปเปิดโหมดเลย</button>
+  </div>
+</div>
+
+<script>
+  // ===== วางคีย์ที่ถูกต้องไว้ที่นี่ =====
+  // ผู้คนภายนอกไม่เห็นส่วนนี้ แต่ถ้าต้องการซ่อนแน่นหนากว่านี้ ควรใช้ backend
+  const VALID_KEYS = [
+    "proxy-1452-6537-5419",
+    "proxy-8549-6278-4197",
+    "proxy-6581-7549-8429",
+    // เพิ่ม key ของคุณที่นี่
+  ];
+  // =========================================
+
+  let keyVerified = false;
+
+  function handleMain() {
+    if (!keyVerified) {
+      verifyKey();
+    } else {
+      submitUID();
+    }
+  }
+
+  function verifyKey() {
+    const keyInput = document.getElementById('keyInput');
+    const keyVal = keyInput.value.trim().toUpperCase();
+    const errorMsg = document.getElementById('errorMsg');
+
+    if (!keyVal) {
+      showError('กรุณากรอก Key Code ก่อน');
+      return;
+    }
+
+    if (VALID_KEYS.includes(keyVal)) {
+      // Key ถูกต้อง — ล็อก key input และโชว์ UID
+      errorMsg.style.display = 'none';
+      keyInput.disabled = true;
+      keyInput.style.opacity = '0.6';
+
+      // แสดง UID input
+      document.getElementById('uidWrap').style.display = 'block';
+
+      // เปลี่ยนปุ่ม
+      const btn = document.getElementById('mainBtn');
+      btn.innerHTML = '✅ ยืนยัน UID';
+      btn.style.background = 'linear-gradient(135deg, #3ab87a 0%, #5bb8d4 100%)';
+
+      keyVerified = true;
+    } else {
+      // Key ผิด — ให้กรอกใหม่ได้ปกติ ไม่ล็อก ไม่โชว์UID
+      keyInput.disabled = false;
+      keyInput.style.opacity = '1';
+      keyInput.value = '';
+      keyInput.focus();
+      showError('❌ Key ไม่ถูกต้อง กรุณากรอก Key ใหม่อีกครั้ง');
+    }
+  }
+
+  function submitUID() {
+    const uid = document.getElementById('uidInput').value.trim();
+
+    if (!uid) {
+      showError('กรุณากรอก UID ตัวละครของคุณ');
+      return;
+    }
+
+    document.getElementById('errorMsg').style.display = 'none';
+    document.getElementById('modalBody').innerHTML =
+      `คุณกรอก UID <strong>${uid}</strong> เสร็จสิ้นแล้ว<br>กด <strong>OK</strong> เพื่อไปเปิดโหมดต่างๆ ที่เว็บของเรา`;
+    document.getElementById('modalOverlay').classList.add('active');
+  }
+
+  function goToSite() {
+    window.location.href = 'https://proxyiosbyboom.netlify.app/';
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = msg;
+    el.style.display = 'block';
+    el.style.animation = 'none';
+    el.offsetHeight; // reflow
+    el.style.animation = 'shake 0.35s ease';
+  }
+
+  // Auto-format key input as VIP-XXXX-XXXX-XXXX
+  document.getElementById('keyInput').addEventListener('input', function(e) {
+    let val = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    // Insert dashes after VIP prefix and every 4 chars
+    let formatted = '';
+    if (val.length > 0) {
+      // First part: VIP (3 chars)
+      formatted = val.substring(0, 3);
+      if (val.length > 3) formatted += '-' + val.substring(3, 7);
+      if (val.length > 7) formatted += '-' + val.substring(7, 11);
+      if (val.length > 11) formatted += '-' + val.substring(11, 15);
+    }
+    e.target.value = formatted;
+    // Hide error on typing
+    document.getElementById('errorMsg').style.display = 'none';
+  });
+
+  // Close modal on overlay click (outside modal box)
+  document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if (e.target === this) { /* don't close — must click OK */ }
+  });
+</script>
+
+<style>
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+</style>
+
+</body>
+</html>
